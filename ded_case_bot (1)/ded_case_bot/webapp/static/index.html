@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ded Case</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* ---- Ded Case design tokens: тёплое дерево + латунь + янтарь ---- */
+    --bg: #1C140D;
+    --bg-deep: #140D08;
+    --surface: #2A1F15;
+    --surface-raised: #352819;
+    --wood-grain: #241A11;
+    --border: #4A3825;
+    --border-light: #5C4730;
+    --brass: #B8763E;
+    --brass-bright: #D99A4E;
+    --amber: #E8A33D;
+    --amber-glow: #FFC266;
+    --gold: #D4AF37;
+    --text: #F2E4CC;
+    --text-dim: #C2AD8C;
+    --text-faint: #8A7860;
+    --danger: #C0533B;
+
+    --rarity-common: #9C8B72;
+    --rarity-uncommon: #6FA85C;
+    --rarity-rare: #4E8FC4;
+    --rarity-epic: #9B6FD4;
+    --rarity-legendary: #E8A33D;
+
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse at top, rgba(232, 163, 61, 0.06) 0%, transparent 55%),
+      repeating-linear-gradient(180deg, var(--bg) 0px, var(--wood-grain) 1px, var(--bg) 2px, var(--bg) 40px);
+  }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 16px 16px 32px; }
+
+  /* ---------- Header / balance plank ---------- */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    color: var(--amber-glow);
+    text-shadow: 0 0 18px rgba(232, 163, 61, 0.35);
+  }
+  .brand span { color: var(--text-dim); font-weight: 500; }
+
+  .balance-plank {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    padding: 7px 14px 7px 10px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .balance-plank .coin {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--amber-glow), var(--brass) 70%);
+    box-shadow: 0 0 6px rgba(232,163,61,0.5);
+  }
+  .balance-plank .amount {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--amber-glow);
+  }
+
+  /* ---------- Section label ---------- */
+  .section-label {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    color: var(--text-faint);
+    margin: 8px 2px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* ---------- Case grid ---------- */
+  .case-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .case-card {
+    position: relative;
+    background: linear-gradient(165deg, var(--surface-raised) 0%, var(--surface) 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 12px 14px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    overflow: hidden;
+  }
+  .case-card::before {
+    /* латунные уголки */
+    content: '';
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px solid rgba(184, 118, 62, 0.25);
+    border-radius: 9px;
+    pointer-events: none;
+  }
+  .case-card:active { transform: scale(0.96); border-color: var(--brass); }
+
+  .case-icon {
+    font-size: 38px;
+    text-align: center;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.4));
+  }
+  .case-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.25;
+  }
+  .case-price {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--amber);
+  }
+  .case-price .coin-sm {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--amber-glow), var(--brass) 70%);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-faint);
+    padding: 40px 20px;
+    font-size: 14px;
+    grid-column: 1 / -1;
+  }
+
+  /* =========================================================
+     ОТКРЫТИЕ КЕЙСА — фирменный анимационный момент
+     ========================================================= */
+  .open-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center 38%, rgba(42,31,21,0.97), rgba(12,8,5,0.99) 75%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .open-overlay.active { opacity: 1; pointer-events: all; }
+
+  .open-stage {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .chest {
+    position: relative;
+    width: 180px;
+    height: 140px;
+    margin-bottom: 28px;
+  }
+
+  .chest-base {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 78px;
+    background: linear-gradient(180deg, #4A3320, #2E2013);
+    border: 2px solid var(--brass);
+    border-radius: 8px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.06);
+  }
+  .chest-base::before {
+    /* латунная полоса-замок */
+    content: '';
+    position: absolute;
+    left: 50%; top: -2px;
+    transform: translateX(-50%);
+    width: 22px; height: 100%;
+    background: linear-gradient(180deg, var(--brass-bright), var(--brass));
+    border: 1px solid #8A5A2E;
+  }
+
+  .chest-lid {
+    position: absolute;
+    top: 8px;
+    width: 100%;
+    height: 56px;
+    background: linear-gradient(180deg, #5A4128, #3A2817);
+    border: 2px solid var(--brass);
+    border-radius: 10px 10px 4px 4px;
+    transform-origin: bottom center;
+    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+
+  .chest.shaking .chest-lid { animation: chest-shake 0.4s ease-in-out infinite; }
+  @keyframes chest-shake {
+    0%, 100% { transform: rotate(0deg) translateX(0); }
+    25% { transform: rotate(-1.5deg) translateX(-2px); }
+    75% { transform: rotate(1.5deg) translateX(2px); }
+  }
+
+  .chest.opened .chest-lid { transform: rotateX(-115deg) translateY(6px); }
+
+  .glow-burst {
+    position: absolute;
+    left: 50%; top: 30%;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--amber-glow);
+    box-shadow: 0 0 40px 20px rgba(232,163,61,0);
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+  .chest.opened .glow-burst {
+    animation: burst 0.6s ease-out forwards;
+    animation-delay: 0.4s;
+  }
+  @keyframes burst {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    40% { opacity: 1; box-shadow: 0 0 60px 36px rgba(232,163,61,0.55); }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; box-shadow: 0 0 80px 50px rgba(232,163,61,0); }
+  }
+
+  .reward-emoji {
+    position: absolute;
+    left: 50%; top: 36%;
+    font-size: 44px;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    filter: drop-shadow(0 0 18px var(--amber-glow));
+  }
+  .chest.opened .reward-emoji {
+    animation: pop-up 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation-delay: 0.45s;
+  }
+  @keyframes pop-up {
+    0% { transform: translate(-50%, -20%) scale(0) rotate(-15deg); opacity: 0; }
+    70% { transform: translate(-50%, -85%) scale(1.15) rotate(6deg); opacity: 1; }
+    100% { transform: translate(-50%, -75%) scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .open-status {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-faint);
+    letter-spacing: 0.5px;
+    height: 18px;
+  }
+
+  .reward-card {
+    margin-top: 12px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .reward-card.show { opacity: 1; transform: translateY(0); }
+
+  .reward-rarity {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    margin-bottom: 6px;
+  }
+  .reward-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .reward-value {
+    font-size: 13px;
+    color: var(--amber);
+    font-weight: 600;
+  }
+
+  .open-actions {
+    margin-top: 24px;
+    display: flex;
+    gap: 10px;
+  }
+  .btn {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--amber-glow), var(--brass));
+    border-color: var(--brass);
+    color: #2A1707;
+  }
+
+  .close-x {
+    position: absolute;
+    top: 18px; right: 18px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-light);
+    color: var(--text);
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chest.shaking .chest-lid { animation: none; }
+    .chest-lid, .glow-burst, .reward-emoji, .reward-card { animation: none !important; transition: none !important; }
+    .chest.opened .chest-lid { transform: rotateX(-115deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="brand">Ded <span>Case</span></div>
+    <div class="balance-plank">
+      <div class="coin"></div>
+      <div class="amount" id="balance-amount">—</div>
+    </div>
+  </div>
+
+  <div class="section-label">Кейсы</div>
+  <div class="case-grid" id="case-grid">
+    <div class="empty-state">Загружаю кейсы…</div>
+  </div>
+</div>
+
+<!-- Оверлей открытия кейса -->
+<div class="open-overlay" id="open-overlay">
+  <div class="close-x" id="overlay-close">✕</div>
+  <div class="open-stage">
+    <div class="chest" id="chest">
+      <div class="chest-base"></div>
+      <div class="chest-lid"></div>
+      <div class="glow-burst"></div>
+      <div class="reward-emoji" id="reward-emoji"></div>
+    </div>
+    <div class="open-status" id="open-status">Тяну за крышку…</div>
+    <div class="reward-card" id="reward-card">
+      <div class="reward-rarity" id="reward-rarity"></div>
+      <div class="reward-name" id="reward-name"></div>
+      <div class="reward-value" id="reward-value"></div>
+    </div>
+    <div class="open-actions" id="open-actions" style="display:none;">
+      <button class="btn" id="btn-close">В кейсы</button>
+      <button class="btn btn-primary" id="btn-again">Открыть ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  tg?.ready();
+  tg?.expand();
+
+  // Эту константу нужно заменить на реальный адрес твоего FastAPI-сервиса при деплое
+  const API_BASE = window.location.origin;
+
+  const RARITY_LABELS = {
+    common: 'Обычный', uncommon: 'Необычный', rare: 'Редкий',
+    epic: 'Эпический', legendary: 'Легендарный',
+  };
+  const RARITY_VARS = {
+    common: 'var(--rarity-common)', uncommon: 'var(--rarity-uncommon)',
+    rare: 'var(--rarity-rare)', epic: 'var(--rarity-epic)', legendary: 'var(--rarity-legendary)',
+  };
+
+  const CASE_ICONS = ['📦', '🗃️', '🪙', '🏺', '🎁'];
+
+  let currentBalance = 0;
+  let activeCaseId = null;
+
+  function authHeaders() {
+    return { 'X-Telegram-Init-Data': tg?.initData || '' };
+  }
+
+  function showToast(text) {
+    const toast = document.getElementById('toast');
+    toast.textContent = text;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function setBalance(value) {
+    currentBalance = value;
+    document.getElementById('balance-amount').textContent = value.toLocaleString('ru-RU');
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(API_BASE + path, {
+      ...options,
+      headers: { ...authHeaders(), 'Content-Type': 'application/json', ...(options.headers || {}) },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Ошибка запроса' }));
+      throw new Error(err.detail || 'Ошибка запроса');
+    }
+    return res.json();
+  }
+
+  async function loadMe() {
+    try {
+      const me = await api('/api/me');
+      setBalance(me.balance);
+    } catch (e) {
+      // Локальный тестовый режим вне Telegram — initData пустая, эндпоинт ответит 401
+      setBalance(1000);
+    }
+  }
+
+  async function loadCases() {
+    const grid = document.getElementById('case-grid');
+    try {
+      const cases = await api('/api/cases');
+      if (!cases.length) {
+        grid.innerHTML = '<div class="empty-state">Кейсов пока нет</div>';
+        return;
+      }
+      grid.innerHTML = cases.map((c, i) => `
+        <div class="case-card" data-case-id="${c.id}">
+          <div class="case-icon">${CASE_ICONS[i % CASE_ICONS.length]}</div>
+          <div class="case-name">${c.name}</div>
+          <div class="case-price"><div class="coin-sm"></div>${c.price}</div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.case-card').forEach(card => {
+        card.addEventListener('click', () => openCaseFlow(card.dataset.caseId));
+      });
+    } catch (e) {
+      grid.innerHTML = `<div class="empty-state">Не удалось загрузить кейсы.<br>${e.message}</div>`;
+    }
+  }
+
+  function resetOverlay() {
+    document.getElementById('chest').className = 'chest';
+    document.getElementById('reward-card').className = 'reward-card';
+    document.getElementById('open-actions').style.display = 'none';
+    document.getElementById('open-status').style.display = 'block';
+    document.getElementById('open-status').textContent = 'Тяну за крышку…';
+    document.getElementById('reward-emoji').textContent = '';
+  }
+
+  async function openCaseFlow(caseId) {
+    activeCaseId = caseId;
+    const cardPrice = parseInt(
+      document.querySelector(`.case-card[data-case-id="${caseId}"] .case-price`).textContent.trim()
+    );
+    if (currentBalance < cardPrice) {
+      showToast('Недостаточно коинов 🪙');
+      return;
+    }
+
+    resetOverlay();
+    const overlay = document.getElementById('open-overlay');
+    overlay.classList.add('active');
+
+    const chest = document.getElementById('chest');
+    chest.classList.add('shaking');
+    tg?.HapticFeedback?.impactOccurred('light');
+
+    try {
+      // Лёгкая пауза для "тряски" сундука перед результатом — фирменный момент
+      const [result] = await Promise.all([
+        api(`/api/cases/${caseId}/open`, { method: 'POST' }),
+        new Promise(r => setTimeout(r, 900)),
+      ]);
+
+      chest.classList.remove('shaking');
+      chest.classList.add('opened');
+      tg?.HapticFeedback?.notificationOccurred('success');
+
+      const emojiEl = document.getElementById('reward-emoji');
+      emojiEl.textContent = result.item.emoji;
+
+      document.getElementById('open-status').style.display = 'none';
+
+      const rarityEl = document.getElementById('reward-rarity');
+      rarityEl.textContent = RARITY_LABELS[result.item.rarity] || result.item.rarity;
+      rarityEl.style.color = RARITY_VARS[result.item.rarity] || 'var(--text)';
+
+      document.getElementById('reward-name').textContent = result.item.name;
+      document.getElementById('reward-value').textContent = `Стоимость: ${result.item.value} 🪙`;
+
+      setTimeout(() => {
+        document.getElementById('reward-card').classList.add('show');
+        document.getElementById('open-actions').style.display = 'flex';
+      }, 750);
+
+      setBalance(result.balance);
+    } catch (e) {
+      chest.classList.remove('shaking');
+      document.getElementById('open-status').textContent = 'Не получилось: ' + e.message;
+      tg?.HapticFeedback?.notificationOccurred('error');
+    }
+  }
+
+  document.getElementById('overlay-close').addEventListener('click', () => {
+    document.getElementById('open-overlay').classList.remove('active');
+  });
+  document.getElementById('btn-close').addEventListener('click', () => {
+    document.getElementById('open-overlay').classList.remove('active');
+  });
+  document.getElementById('btn-again').addEventListener('click', () => {
+    if (activeCaseId) openCaseFlow(activeCaseId);
+  });
+
+  loadMe();
+  loadCases();
+</script>
+
+</body>
+</html>
